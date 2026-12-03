@@ -228,7 +228,7 @@ def dAutoparte(id):
 def enviar_bienvenida(nombre, correo):
     if not PartzoneApp.config.get('MAIL_USERNAME') or not PartzoneApp.config.get('MAIL_PASSWORD'):
         return
-    msg = Message('¡Bienvenido a Partzone!', recipients=[correo])
+    msg = Message('¡Gracias por registrarte a Partzone!', recipients=[correo])
     msg.body = f"Hola {nombre}, gracias por registrarte en Partzone."
     msg.html = f"""
         <h2>¡Hola {nombre}!</h2>

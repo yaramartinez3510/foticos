@@ -11,9 +11,9 @@ class DevelopmentConfig(Config):
     MAIL_PORT      = 587
     MAIL_USE_TLS   = True
     MAIL_DEBUG     = False
-    MAIL_USERNAME  = ''
-    MAIL_PASSWORD  = ''
-    MAIL_DEFAULT_SENDER = ('PartzoneApp', '')
+    MAIL_USERNAME  = 'yara.martinez3510@alumnos.udg.mx'
+    MAIL_PASSWORD  = 'hfkvhooqywrglkar'
+    MAIL_DEFAULT_SENDER = ('PartzoneApp', 'yara.martinez3510@alumnos.udg.mx')
 
 config = {
     'development': DevelopmentConfig
