@@ -1,30 +1,13 @@
 import re
 
 from flask import Flask, flash, redirect, render_template, request, url_for
-from flask_login import (
-    LoginManager,
-    current_user,
-    login_required,
-    login_user,
-    logout_user,
-)
+from flask_login import LoginManager, current_user, login_required, login_user, logout_user
 from flask_mysqldb import MySQL
-<<<<<<< HEAD
 from config import config
 from werkzeug.security import generate_password_hash
 from models.ModelUser import User
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from models.ModelUser import ModelUser
-=======
-from MySQLdb import IntegrityError
-from werkzeug.security import generate_password_hash
-
-from config import config
-from models.ModelUser import ModelUser
-from models.entities.User import User
-
-
->>>>>>> b6ab3d1473655dcaf149dd082395324bb8c41a89
 PARTZONEApp = Flask(__name__)
 PARTZONEApp.config.from_object(config['development'])
 db = MySQL(PARTZONEApp)
@@ -82,23 +65,6 @@ def signup():
            # regUser.close()
 
         # Patrón POST-Redirect-GET: evita que al recargar se reenvíe el formulario
-=======
-    nombre = request.form.get('nombre', '').strip()
-    correo = request.form.get('correo', '').strip().lower()
-    telefono = re.sub(r'\D', '', request.form.get('telefono', ''))
-    clave = request.form.get('clave', '')
-    terminos = request.form.get('terminos') == 'si'
-
-    if (
-        not nombre
-        or len(nombre) > 150
-        or not correo
-        or not clave
-        or len(telefono) != 10
-        or not terminos
-    ):
-        flash('Completa todos los campos y escribe un teléfono de 10 dígitos.', 'danger')
->>>>>>> b6ab3d1473655dcaf149dd082395324bb8c41a89
         return redirect(url_for('home'))
     if not correo_valido(correo):
         flash('Escribe un correo electrónico válido.', 'danger')
