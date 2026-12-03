@@ -174,16 +174,11 @@ function inicializarValidacionFormularios() {
 
   if (formularioLogin) {
     formularioLogin.addEventListener('submit', (evento) => {
-      evento.preventDefault();
-      evento.stopPropagation();
-
       if (!formularioLogin.checkValidity()) {
-        formularioLogin.classList.add('was-validated');
         evento.preventDefault();
         evento.stopPropagation();
-      } else {
-        formularioLogin.classList.add('was-validated');
       }
+      formularioLogin.classList.add('was-validated');
     });
   }
 
@@ -243,3 +238,4 @@ function inicializarBusquedaCatalogo() {
   campo.addEventListener('input', filtrarTarjetas);
   formulario.addEventListener('submit', filtrarTarjetas);
 }
+

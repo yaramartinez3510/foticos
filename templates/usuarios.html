@@ -1,75 +1,126 @@
 {% extends "layout.html" %}
 {% block titulo %}Usuarios · PARTZONE{% endblock %}
 {% block contenido %}
-<section class="seccion seccion--clara">
-  <div class="envoltura">
-    <div class="seccion__cabecera">
-      <span class="ojo">Administración</span>
-      <h1 class="seccion__titulo">Usuarios registrados</h1>
-      <p class="seccion__descripcion">Consulta de cuentas guardadas en la base de datos.</p>
-    </div>
 
-    <div class="table-responsive bg-white rounded-3 shadow-sm p-3">
-      <table class="table table-striped align-middle mb-0">
-        <thead>
-          <tr>
-            <th scope="col">ID</th>
-            <th scope="col">Nombre</th>
-            <th scope="col">Correo</th>
-            <th scope="col">Teléfono</th>
-            <th scope="col">Perfil</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for usuario in usuarios %}
-          <tr>
-            <td>{{ usuario.id }}</td>
-            <td>{{ usuario.nombre }}</td>
-            <td>{{ usuario.correo }}</td>
-            <td>{{ usuario.telefono }}</td>
-            <td>{{ 'Administrador' if usuario.perfil == 'A' else 'Usuario' }}</td>
-          </tr>
-          {% else %}
-          <tr>
-            <td colspan="5" class="text-center py-4">Todavía no hay usuarios registrados.</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
-    <a class="boton boton--secundario mt-4" href="{{ url_for('home') }}#inicio">Volver al inicio</a>
-
-    <div class="seccion__cabecera mt-5">
-      <h2 class="seccion__titulo">Solicitudes de disponibilidad</h2>
-      <p class="seccion__descripcion">Solicitudes recibidas desde el formulario de la página principal.</p>
-    </div>
-    <div class="table-responsive bg-white rounded-3 shadow-sm p-3">
-      <table class="table table-striped align-middle mb-0">
-        <thead>
-          <tr>
-            <th scope="col">Fecha</th>
-            <th scope="col">Correo</th>
-            <th scope="col">Marca</th>
-            <th scope="col">Modelo</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for aviso in avisos %}
-          <tr>
-            <td>{{ aviso[4] }}</td>
-            <td>{{ aviso[1] }}</td>
-            <td>{{ aviso[2] }}</td>
-            <td>{{ aviso[3] }}</td>
-          </tr>
-          {% else %}
-          <tr>
-            <td colspan="4" class="text-center py-4">Todavía no hay solicitudes.</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+  <div class="modal fade" id="modalAnadir" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form action="{{ url_for('iUsuario') }}" method="post">
+          <div class="modal-header">
+            <h2 class="modal-title fs-5"><i class="fa-solid fa-user-plus"></i> Añadir usuario</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body">
+            <div class="campo-icono mb-2">
+              <i class="fa-solid fa-user"></i>
+              <input type="text" name="nombre" class="form-control" placeholder="Nombre" required>
+            </div>
+            <div class="campo-icono mb-2">
+              <i class="fa-solid fa-envelope"></i>
+              <input type="email" name="correo" class="form-control" placeholder="Correo" required>
+            </div>
+            <div class="campo-icono mb-2">
+              <i class="fa-solid fa-lock"></i>
+              <input type="password" name="clave" class="form-control" placeholder="Contraseña" required>
+            </div>
+            <select name="perfil" class="form-select">
+              <option value="U">Usuario</option>
+              <option value="A">Administrador</option>
+            </select>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="boton boton--primario">Guardar</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
-</section>
+
+  <section class="seccion seccion--clara">
+    <div class="envoltura">
+      <div class="seccion__cabecera">
+        <span class="ojo">Administración</span>
+        <h1 class="seccion__titulo">Usuarios registrados</h1>
+        <p class="seccion__descripcion">Consulta, agrega, edita o elimina cuentas de la base de datos.</p>
+        <button type="button" class="boton boton--primario" data-bs-toggle="modal" data-bs-target="#modalAnadir">
+          <i class="fa-solid fa-user-plus"></i> Añadir usuario
+        </button>
+      </div>
+
+      <div class="table-responsive bg-white rounded-3 shadow-sm p-3">
+        <table class="table table-striped align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Nombre</th>
+              <th scope="col">Correo</th>
+              <th scope="col">Contraseña</th>
+              <th scope="col">Perfil</th>
+              <th scope="col" colspan="2">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in usuarios %}
+            <tr>
+              <th scope="row">{{ u[0] }}</th>
+              <td>{{ u[1] }}</td>
+              <td>{{ u[2] }}</td>
+              <td>{{ u[3] | truncate(20) }}</td>
+              <td>{{ u[4] }}</td>
+              <td>
+                <button type="button" class="boton boton--secundario" data-bs-toggle="modal" data-bs-target="#modalEditarUsuario{{ u[0] }}">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+
+                <div class="modal fade" id="modalEditarUsuario{{ u[0] }}" tabindex="-1" aria-hidden="true">
+                  <div class="modal-dialog">
+                    <div class="modal-content">
+                      <form action="{{ url_for('uUsuario', id=u[0]) }}" method="post">
+                        <div class="modal-header">
+                          <h2 class="modal-title fs-5"><i class="fa-solid fa-user-pen"></i> Editar usuario #{{ u[0] }}</h2>
+                          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                        </div>
+                        <div class="modal-body">
+                          <div class="campo-icono mb-2">
+                            <i class="fa-solid fa-user"></i>
+                            <input type="text" name="nombre" class="form-control" value="{{ u[1] }}" required>
+                          </div>
+                          <div class="campo-icono mb-2">
+                            <i class="fa-solid fa-envelope"></i>
+                            <input type="email" name="correo" class="form-control" value="{{ u[2] }}" required>
+                          </div>
+                          <select name="perfil" class="form-select">
+                            <option value="U" {% if u[4] == 'U' %}selected{% endif %}>Usuario</option>
+                            <option value="A" {% if u[4] == 'A' %}selected{% endif %}>Administrador</option>
+                          </select>
+                        </div>
+                        <div class="modal-footer">
+                          <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                          <button type="submit" class="boton boton--primario">Actualizar</button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <form action="{{ url_for('dUsuario', id=u[0]) }}" method="post" onsubmit="return confirm('¿Eliminar a {{ u[1] }}?');">
+                  <button type="submit" class="btn btn-outline-danger">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="7" class="text-center py-4">Todavía no hay usuarios registrados.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
 {% endblock %}

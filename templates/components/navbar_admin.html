@@ -1,7 +1,6 @@
-<nav class="navbar" id="navbar">
 <nav class="nav" id="nav">
   <div class="envoltura nav__interior">
-    <a href="#inicio" class="nav__logo" aria-label="PARTZONE — inicio">
+    <a href="{{ url_for('home_admin') }}" class="nav__logo" aria-label="PARTZONE — inicio">
       <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <circle cx="20" cy="20" r="19" stroke="#00BFB2" stroke-width="2"/>
         <path d="M20 8a12 12 0 0 1 10.2 18.4l-3.4-1.3a8.5 8.5 0 1 0-13.6 0l-3.4 1.3A12 12 0 0 1 20 8Z" fill="#028090"/>
@@ -12,25 +11,34 @@
     </a>
 
     <ul class="nav__enlaces">
-      <li><a href="#inicio">Inicio</a></li>
-      <li><a href="#nosotros">Nosotros</a></li>
-      <li><a href="#catalogo">Catálogo</a></li>
-      <li><a href="#ubicacion">Ubicación</a></li>
+      <li><a href="{{ url_for('home_admin') }}#inicio">Inicio</a></li>
+      <li><a href="{{ url_for('home_admin') }}#nosotros">Nosotros</a></li>
+      <li><a href="{{ url_for('home_admin') }}#catalogo">Catálogo</a></li>
+      <li><a href="{{ url_for('home_admin') }}#ubicacion">Ubicación</a></li>
+      <li class="dropdown">
+        <a class="dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Operaciones</a>
+        <ul class="dropdown-menu">
+          <li><a class="dropdown-item" href="{{ url_for('sUsuario') }}">Usuarios</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('sAutoparte') }}">Autopartes</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><h6 class="dropdown-header">Reportes</h6></li>
+          <li><a class="dropdown-item" href="{{ url_for('reporte_usuarios') }}"><i class="fa-solid fa-file-pdf"></i> Reporte de usuarios</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('reporte_autopartes') }}"><i class="fa-solid fa-file-pdf"></i> Reporte de autopartes</a></li>
+        </ul>
+      </li>
     </ul>
 
-    <form class="nav__buscador" role="search" onsubmit="return false">
+    <form class="nav__buscador" id="buscador-nav" role="search">
       <label class="visually-hidden" for="buscar-nav">Buscar refacción</label>
       <input type="search" id="buscar-nav" placeholder="Busca una refacción…">
       <button type="submit" aria-label="Buscar"><i class="fa-solid fa-magnifying-glass"></i></button>
     </form>
 
     <div class="nav__acciones">
-      <button type="button" class="boton boton--secundario" data-bs-toggle="modal" data-bs-target="#modalLogin">
-        <i class="fa-solid fa-right-to-bracket"></i> Iniciar sesión
-      </button>
-      <button type="button" class="boton boton--primario" data-bs-toggle="modal" data-bs-target="#modalRegistro">
-        <i class="fa-solid fa-user-plus"></i> Registrarse
-      </button>
+      <span class="nav__saludo">Hola, {{ current_user.nombre }}</span>
+      <a class="boton boton--primario" href="{{ url_for('signout') }}">
+        <i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión
+      </a>
     </div>
 
     <button class="nav__hamburguesa" id="hamburguesa" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu-movil">
@@ -39,30 +47,18 @@
   </div>
 
   <div class="envoltura nav__movil" id="menu-movil">
-    <a href="#inicio">Inicio</a>
-    <a href="#nosotros">Nosotros</a>
-    <a href="#catalogo">Catálogo</a>
-    <a href="#ubicacion">Ubicación</a>
-
-    <li class="nav-item dropdown">
-      <a class="nav-link dropdown-toggle" href ="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-        operaciones
-      </a>
-      <ul class="dropdown-menu">
-        <li>><a class="dropdown-item" href="{{url_for('sUsuario')}}">no se que pondrás</a></li>
-        <li>><a class="dropdown-item" href="#">no se que pondrás</a></li>
-        <li><hr class="dropdown-divider"></li>
-        <li>><a class="dropdown-item" href="#">no se que pondrás</a></li>
-      </ul>
-    </li>
-    
+    <a href="{{ url_for('home_admin') }}#inicio">Inicio</a>
+    <a href="{{ url_for('home_admin') }}#nosotros">Nosotros</a>
+    <a href="{{ url_for('home_admin') }}#catalogo">Catálogo</a>
+    <a href="{{ url_for('home_admin') }}#ubicacion">Ubicación</a>
+    <a href="{{ url_for('sUsuario') }}">Usuarios</a>
+    <a href="{{ url_for('sAutoparte') }}">Autopartes</a>
+    <a href="{{ url_for('reporte_usuarios') }}">Reporte de usuarios</a>
+    <a href="{{ url_for('reporte_autopartes') }}">Reporte de autopartes</a>
     <div class="nav__acciones-movil">
-      <button type="button" class="boton boton--secundario" data-bs-toggle="modal" data-bs-target="#modalLogin">
-        <i class="fa-solid fa-right-to-bracket"></i> Iniciar sesión
-      </button>
-      <button type="button" class="boton boton--primario" data-bs-toggle="modal" data-bs-target="#modalRegistro">
-        <i class="fa-solid fa-user-plus"></i> Registrarse
-      </button>
+      <a class="boton boton--primario" href="{{ url_for('signout') }}">
+        <i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión
+      </a>
     </div>
   </div>
 </nav>

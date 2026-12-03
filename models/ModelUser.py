@@ -1,52 +1,26 @@
 from models.entities.User import User
-
-
-class ModelUser:
+class ModelUser():
     @classmethod
-    def signin(cls, db, usuario):
-        cursor = db.connection.cursor()
+    def signin(self, db, usuario):
         try:
-            cursor.execute(
-                'SELECT id, nombre, correo, clave, perfil, telefono '
-                'FROM usuario WHERE correo = %s',
-                (usuario.correo,),
-            )
-            fila = cursor.fetchone()
-            if fila is None or not User.validarClave(fila[3], usuario.clave):
+            selUsuario = db.connection.cursor()
+            selUsuario.execute("SELECT id, nombre, correo, clave, perfil FROM usuario WHERE correo = %s", (usuario.correo,))
+            u = selUsuario.fetchone()
+            if u is not None:
+                return User(u[0], u[1], u[2], User.validarClave(u[3], usuario.clave), u[4])
+            else:
                 return None
-            return User(fila[0], fila[1], fila[2], fila[3], fila[4], fila[5])
-        finally:
-            cursor.close()
-
+        except Exception as ex:
+            raise Exception(ex)
     @classmethod
-    def get_by_id(cls, db, id):
-        cursor = db.connection.cursor()
+    def get_by_id(self, db, id):
         try:
-            cursor.execute(
-                'SELECT id, nombre, correo, clave, perfil, telefono '
-                'FROM usuario WHERE id = %s',
-                (id,),
-            )
-            fila = cursor.fetchone()
-            if fila is None:
+            selUsuario = db.connection.cursor()
+            selUsuario.execute("SELECT id, nombre, correo, clave, perfil FROM usuario WHERE id = %s", (id,))
+            u = selUsuario.fetchone()
+            if u is not None:
+                return User(u[0], u[1], u[2], u[3], u[4])
+            else:
                 return None
-            return User(fila[0], fila[1], fila[2], fila[3], fila[4], fila[5])
-        finally:
-            cursor.close()
-
-    @classmethod
-    def get_all(cls, db):
-        cursor = db.connection.cursor()
-        try:
-            cursor.execute(
-                'SELECT id, nombre, correo, perfil, telefono '
-                'FROM usuario ORDER BY id'
-            )
-            return [
-                User(fila[0], fila[1], fila[2], None, fila[3], fila[4])
-                for fila in cursor.fetchall()
-            ]
-        finally:
-            cursor.close()
-
-
+        except Exception as ex:
+            raise Exception(ex)

@@ -1,297 +1,310 @@
-import re
-
-from flask import Flask, flash, redirect, render_template, request, url_for
-from flask_login import LoginManager, current_user, login_required, login_user, logout_user
+from flask import Flask, render_template, request, redirect, url_for, flash
 from flask_mysqldb import MySQL
+from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from config import config
 from werkzeug.security import generate_password_hash
-from models.ModelUser import User
-from flask_login import LoginManager, login_user, logout_user, login_required, current_user
+from models.entities.User import User
 from models.ModelUser import ModelUser
-PARTZONEApp = Flask(__name__)
-PARTZONEApp.config.from_object(config['development'])
-db = MySQL(PARTZONEApp)
+from flask_mail import Mail, Message
+from functools import wraps
+from datetime import datetime
+from flask import abort
+from flask_weasyprint import HTML, render_pdf
 
-login_manager = LoginManager(PARTZONEApp)
-login_manager.login_view = 'home'
-login_manager.login_message = 'Inicia sesión para continuar.'
-login_manager.login_message_category = 'warning'
+PartzoneApp = Flask(__name__)
+PartzoneApp.config.from_object(config['development'])
+db = MySQL(PartzoneApp)
+adminUsuario = LoginManager(PartzoneApp)
+mail = Mail(PartzoneApp)
 
+COLUMNAS_AUTOPARTE = "id_autoparte, id_tipo, nombre, marca, descripcion, precio, stock, imagen"
 
-@login_manager.user_loader
-def cargar_usuario(id_usuario):
-    return ModelUser.get_by_id(db, id_usuario)
+@adminUsuario.user_loader
+def agregarUsuario(id):
+    return ModelUser.get_by_id(db, id)
 
-
-def es_administrador():
-    return current_user.is_authenticated and current_user.perfil == 'A'
-
-
-def correo_valido(correo):
-    return (
-        len(correo) <= 150
-        and re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', correo) is not None
-    )
-
-
-@PARTZONEApp.route('/')
-@PARTZONEApp.route('/home')
+@PartzoneApp.route('/')
 def home():
     return render_template('home.html')
 
-
-@PARTZONEApp.route('/signup', methods=['POST'])
+@PartzoneApp.route('/signup', methods=['GET', 'POST'])
 def signup():
-<<<<<<< HEAD
     if request.method == 'POST':
         nombre = request.form['nombre']
         correo = request.form['correo']
-        clave = request.form['clave']
+        clave  = request.form['clave']
         claveCifrada = generate_password_hash(clave)
-        # perfil = 'U'  # 'U' = usuario normal (ajústalo a la convención que uses, p. ej. 'A' = admin)
-
-        #regUser = db.connection.cursor()
-        #try:
-            #regUser.execute(
-             #   "INSERT INTO usuario (nombre, correo, clave, perfil) VALUES (%s, %s, %s, %s)",
-             #   (nombre, correo, claveCifrada, perfil)
-           # )
-           # db.connection.commit()
-            #flash('¡Cuenta creada correctamente!', 'success')
-        #except Exception as e:
-          #  db.connection.rollback()
-           # flash('Ese correo ya está registrado.', 'danger')
-        #finally:
-           # regUser.close()
-
-        # Patrón POST-Redirect-GET: evita que al recargar se reenvíe el formulario
-        return redirect(url_for('home'))
-    if not correo_valido(correo):
-        flash('Escribe un correo electrónico válido.', 'danger')
-        return redirect(url_for('home'))
-    if len(clave) < 6:
-        flash('La contraseña debe tener al menos 6 caracteres.', 'danger')
-        return redirect(url_for('home'))
-
-    cursor = db.connection.cursor()
-    try:
-        cursor.execute(
-            'INSERT INTO usuario (nombre, correo, telefono, clave, perfil) '
-            'VALUES (%s, %s, %s, %s, %s)',
-            (nombre, correo, telefono, generate_password_hash(clave), 'U'),
-        )
+        regUsuario = db.connection.cursor()
+        regUsuario.execute("INSERT INTO usuario (nombre, correo, clave) VALUES (%s, %s, %s)", (nombre, correo, claveCifrada))
         db.connection.commit()
-        flash('¡Cuenta creada correctamente! Ya puedes iniciar sesión.', 'success')
-    except IntegrityError:
-        db.connection.rollback()
-        flash('Ese correo ya está registrado.', 'danger')
-    except Exception:
-        db.connection.rollback()
-        PARTZONEApp.logger.exception('No se pudo registrar el usuario.')
-        flash('No se pudo completar el registro. Revisa que MySQL esté iniciado.', 'danger')
-    finally:
-        cursor.close()
+        regUsuario.close()
+        try:
+            enviar_bienvenida(nombre, correo)
+        except Exception as e:
+            print(f"No se pudo enviar el correo: {e}")
+        return redirect(url_for('home'))
+    else:
+        return render_template('home.html')
 
-@PARTZONEApp.route('/sigin', methods=['GET', 'POST'])
-def sigin():
+@PartzoneApp.route('/signin', methods=['GET', 'POST'])
+def signin():
     if request.method == 'POST':
         usuario = User(0, None, request.form['correo'], request.form['clave'], None)
-        usuarioAutenticado = ModelUser.sigin(db, usuario)
+        usuarioAutenticado = ModelUser.signin(db, usuario)
         if usuarioAutenticado is not None:
             if usuarioAutenticado.clave:
-            login_user(usuarioAutenticado)
-            if usuarioAutenticado.perfil == 'A':
-                return redirect(url_for('home_admin'))
+                login_user(usuarioAutenticado)
+                if usuarioAutenticado.perfil == 'A':
+                    return redirect(url_for('home_admin'))
+                else:
+                    return redirect(url_for('home_user'))
             else:
                 flash('Contraseña incorrecta')
-                redirect(url_for('home'))
+                return redirect(url_for('home'))
         else:
-            flash('Usuario no encontrado')
-            redirect(url_for('home'))
+            flash('Usuario inexistente')
+            return redirect(url_for('home'))
+    else:
+        return render_template('home.html')
 
-    return redirect(url_for('home'))
-
-
-@PARTZONEApp.route('/login', methods=['POST'])
-def login():
-    correo = request.form.get('correo', '').strip().lower()
-    clave = request.form.get('clave', '')
-
-    if not correo or not clave:
-        flash('Escribe tu correo y contraseña.', 'danger')
-        return redirect(url_for('home'))
-
-    usuario = User(None, '', correo, clave, '')
-    usuario = ModelUser.signin(db, usuario)
-    if usuario is None:
-        flash('El correo o la contraseña son incorrectos.', 'danger')
-        return redirect(url_for('home'))
-
-    login_user(usuario, remember=request.form.get('recordarme') == 'on')
-    flash('Sesión iniciada correctamente.', 'success')
-    return redirect(url_for('home'))
-
-
-@PARTZONEApp.route('/logout', methods=['POST'])
-@login_required
-def logout():
+@PartzoneApp.route('/signout', methods=['GET', 'POST'])
+def signout():
     logout_user()
-    flash('Has cerrado sesión.', 'success')
     return redirect(url_for('home'))
 
+@PartzoneApp.route('/home_admin', methods=['GET', 'POST'])
+@login_required
+def home_admin():
+    if current_user.perfil == 'A':
+        return render_template('home_admin.html')
+    else:
+        flash('No tiene permisos para acceder a esta página')
+        return redirect(url_for('home'))
 
-@PARTZONEApp.route('/sUsuario')
+@PartzoneApp.route('/home_user', methods=['GET', 'POST'])
+@login_required
+def home_user():
+    selAutoparte = db.connection.cursor()
+    selAutoparte.execute(f"SELECT {COLUMNAS_AUTOPARTE} FROM autoparte")
+    p = selAutoparte.fetchall()
+    selAutoparte.close()
+    return render_template('home_user.html', autopartes=p)
+
+@PartzoneApp.route('/sUsuario', methods=['GET', 'POST'])
 @login_required
 def sUsuario():
-    if not es_administrador():
-        flash('Solo una cuenta administradora puede consultar usuarios.', 'danger')
+    if current_user.perfil == 'A':
+        selUsuario = db.connection.cursor()
+        selUsuario.execute("SELECT id, nombre, correo, clave, perfil FROM usuario")
+        u = selUsuario.fetchall()
+        selUsuario.close()
+        return render_template('usuarios.html', usuarios=u)
+    else:
+        flash('No tiene permisos para acceder a esta página')
         return redirect(url_for('home'))
 
-    usuarios = ModelUser.get_all(db)
-    cursor = db.connection.cursor()
-    try:
-        cursor.execute(
-            'SELECT id_aviso, correo, marca, modelo, fecha '
-            'FROM aviso_disponibilidad ORDER BY fecha DESC'
-        )
-        avisos = cursor.fetchall()
-    finally:
-        cursor.close()
-    return render_template('usuarios.html', usuarios=usuarios, avisos=avisos)
-
-
-@PARTZONEApp.route('/aviso', methods=['POST'])
-def solicitar_aviso():
-    correo = request.form.get('correo', '').strip().lower()
-    marca = request.form.get('marca', '').strip()
-    modelo = request.form.get('modelo', '').strip()
-    if (
-        not correo_valido(correo)
-        or not marca
-        or not modelo
-        or len(marca) > 100
-        or len(modelo) > 100
-    ):
-        flash('Escribe un correo, la marca y el modelo de tu vehículo.', 'danger')
-        return redirect(url_for('home'))
-
-    id_usuario = current_user.id if current_user.is_authenticated else None
-    cursor = db.connection.cursor()
-    try:
-        cursor.execute(
-            'INSERT INTO aviso_disponibilidad (correo, marca, modelo, id_usuario) '
-            'VALUES (%s, %s, %s, %s)',
-            (correo, marca, modelo, id_usuario),
-        )
-        db.connection.commit()
-        flash('Solicitud guardada. La tienda podrá contactarte cuando localice la pieza.', 'success')
-    except Exception:
-        db.connection.rollback()
-        PARTZONEApp.logger.exception('No se pudo guardar la solicitud de disponibilidad.')
-        flash('No se pudo guardar la solicitud. Revisa que MySQL esté iniciado.', 'danger')
-    finally:
-        cursor.close()
-    return redirect(url_for('home'))
-
-
-@PARTZONEApp.route('/iUsuario', methods=['GET', 'POST'])
+@PartzoneApp.route('/iUsuario', methods=['GET', 'POST'])
 @login_required
 def iUsuario():
-    if not es_administrador():
-        flash('Solo una cuenta administradora puede registrar usuarios.', 'danger')
-        return redirect(url_for('home'))
-    if request.method == 'GET':
-        return redirect(url_for('sUsuario'))
-
-    nombre = request.form.get('nombre', '').strip()
-    correo = request.form.get('correo', '').strip().lower()
-    telefono = re.sub(r'\D', '', request.form.get('telefono', ''))
-    clave = request.form.get('clave', '')
-    perfil = request.form.get('perfil', 'U')
-    if perfil not in ('A', 'U'):
-        perfil = 'U'
-    if (
-        not nombre
-        or len(nombre) > 150
-        or not correo_valido(correo)
-        or len(telefono) != 10
-        or len(clave) < 6
-    ):
-        flash('Revisa el nombre, correo, teléfono y contraseña.', 'danger')
-        return redirect(url_for('sUsuario'))
-
-    cursor = db.connection.cursor()
-    try:
-        cursor.execute(
-            'INSERT INTO usuario (nombre, correo, telefono, clave, perfil) '
-            'VALUES (%s, %s, %s, %s, %s)',
-            (nombre, correo, telefono, generate_password_hash(clave), perfil),
-        )
+    if request.method == 'POST' and current_user.perfil == 'A':
+        nombre = request.form['nombre']
+        correo = request.form['correo']
+        clave  = request.form['clave']
+        claveCifrada = generate_password_hash(clave)
+        perfil = request.form['perfil']
+        regUsuario = db.connection.cursor()
+        regUsuario.execute("INSERT INTO usuario (nombre, correo, clave, perfil) VALUES (%s, %s, %s, %s)", (nombre, correo, claveCifrada, perfil))
         db.connection.commit()
-        flash('Usuario registrado correctamente.', 'success')
-    except IntegrityError:
-        db.connection.rollback()
-        flash('Ese correo ya está registrado.', 'danger')
-    finally:
-        cursor.close()
-    return redirect(url_for('sUsuario'))
+        regUsuario.close()
+        flash('Usuario registrado correctamente')
+        return redirect(url_for('sUsuario'))
+    else:
+        return redirect(url_for('home'))
 
-
-@PARTZONEApp.route('/iUsuario/<int:id>', methods=['POST'])
+@PartzoneApp.route('/uUsuario/<int:id>', methods=['GET', 'POST'])
 @login_required
 def uUsuario(id):
-    if not es_administrador():
-        flash('Solo una cuenta administradora puede actualizar usuarios.', 'danger')
+    if request.method == 'POST' and current_user.perfil == 'A':
+        nombre = request.form['nombre']
+        correo = request.form['correo']
+        perfil = request.form['perfil']
+        actUsuario = db.connection.cursor()
+        actUsuario.execute("UPDATE usuario SET nombre=%s, correo=%s, perfil=%s WHERE id=%s", (nombre, correo, perfil, id))
+        db.connection.commit()
+        actUsuario.close()
+        flash("Usuario actualizado exitosamente")
+        return redirect(url_for('sUsuario'))
+    else:
         return redirect(url_for('home'))
 
-    nombre = request.form.get('nombre', '').strip()
-    correo = request.form.get('correo', '').strip().lower()
-    perfil = request.form.get('perfil', 'U')
-    telefono = re.sub(r'\D', '', request.form.get('telefono', ''))
-    if perfil not in ('A', 'U'):
-        perfil = 'U'
-    if not nombre or len(nombre) > 150 or not correo_valido(correo) or len(telefono) != 10:
-        flash('Revisa el nombre, correo y teléfono.', 'danger')
-        return redirect(url_for('sUsuario'))
-
-    cursor = db.connection.cursor()
-    try:
-        cursor.execute(
-            'UPDATE usuario SET nombre=%s, correo=%s, telefono=%s, perfil=%s WHERE id=%s',
-            (nombre, correo, telefono, perfil, id),
-        )
-        db.connection.commit()
-        flash('Usuario actualizado correctamente.', 'success')
-    except IntegrityError:
-        db.connection.rollback()
-        flash('Ese correo ya pertenece a otra cuenta.', 'danger')
-    finally:
-        cursor.close()
-    return redirect(url_for('sUsuario'))
-
-
-@PARTZONEApp.route('/dUsuario/<int:id>', methods=['POST'])
+@PartzoneApp.route('/dUsuario/<int:id>', methods=['GET', 'POST'])
 @login_required
 def dUsuario(id):
-    if not es_administrador():
-        flash('Solo una cuenta administradora puede eliminar usuarios.', 'danger')
-        return redirect(url_for('home'))
-    if str(current_user.get_id()) == str(id):
-        flash('No puedes eliminar la cuenta con la que tienes la sesión abierta.', 'danger')
-        return redirect(url_for('sUsuario'))
-
-    cursor = db.connection.cursor()
-    try:
-        cursor.execute('DELETE FROM usuario WHERE id=%s', (id,))
+    if request.method == 'POST' and current_user.perfil == 'A':
+        delUsuario = db.connection.cursor()
+        delUsuario.execute("DELETE FROM usuario WHERE id=%s", (id,))
         db.connection.commit()
-        flash('Usuario eliminado correctamente.', 'success')
-    except IntegrityError:
-        db.connection.rollback()
-        flash('No se puede eliminar este usuario porque tiene pedidos relacionados.', 'danger')
-    finally:
-        cursor.close()
-    return redirect(url_for('sUsuario'))
+        delUsuario.close()
+        flash('Usuario eliminado correctamente')
+        return redirect(url_for('sUsuario'))
+    else:
+        return redirect(url_for('home'))
 
+@PartzoneApp.route('/sAutoparte', methods=['GET', 'POST'])
+@login_required
+def sAutoparte():
+    if current_user.perfil == 'A':
+        selectAutoparte = db.connection.cursor()
+        selectAutoparte.execute(f"SELECT {COLUMNAS_AUTOPARTE} FROM autoparte")
+        s = selectAutoparte.fetchall()
+        selectAutoparte.close()
+        return render_template('home_admin.html', autopartes=s)
+    else:
+        return redirect(url_for('home'))
+
+@PartzoneApp.route('/catalogo')
+def catalogo():
+    selAutoparte = db.connection.cursor()
+    selAutoparte.execute(f"SELECT {COLUMNAS_AUTOPARTE} FROM autoparte")
+    s = selAutoparte.fetchall()
+    selAutoparte.close()
+    return render_template('autoparte.html', autopartes=s)
+
+@PartzoneApp.route('/aAutoparte', methods=['GET', 'POST'])
+@login_required
+def aAutoparte():
+    if request.method == 'POST' and current_user.perfil == 'A':
+        id_tipo = request.form['id_tipo']
+        nombre = request.form['nombre']
+        marca = request.form['marca']
+        descripcion = request.form['descripcion']
+        precio = request.form['precio']
+        stock = request.form['stock']
+        imagen = request.form['imagen']
+
+        regAutoparte = db.connection.cursor()
+        regAutoparte.execute(
+            "INSERT INTO autoparte (id_tipo, nombre, marca, descripcion, precio, stock, imagen) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+            (id_tipo, nombre, marca, descripcion, precio, stock, imagen)
+        )
+        db.connection.commit()
+        regAutoparte.close()
+
+        flash('Autoparte registrada correctamente')
+        return redirect(url_for('sAutoparte'))
+    else:
+        flash('La autoparte no se ha registrado')
+        return redirect(url_for('home'))
+
+@PartzoneApp.route('/uAutoparte/<int:id>', methods=['POST'])
+@login_required
+def uAutoparte(id):
+    if current_user.perfil != 'A':
+        return redirect(url_for('home'))
+    cur = db.connection.cursor()
+    cur.execute("UPDATE autoparte SET id_tipo=%s, nombre=%s, marca=%s, descripcion=%s, "
+                "precio=%s, stock=%s, imagen=%s WHERE id_autoparte=%s",
+                (request.form['id_tipo'], request.form['nombre'], request.form['marca'],
+                 request.form['descripcion'], request.form['precio'], request.form['stock'],
+                 request.form['imagen'], id))
+    db.connection.commit()
+    cur.close()
+    flash('Autoparte actualizada')
+    return redirect(url_for('sAutoparte'))
+
+@PartzoneApp.route('/dAutoparte/<int:id>', methods=['POST'])
+@login_required
+def dAutoparte(id):
+    if current_user.perfil != 'A':
+        return redirect(url_for('home'))
+    cur = db.connection.cursor()
+    cur.execute("DELETE FROM autoparte WHERE id_autoparte=%s", (id,))
+    db.connection.commit()
+    cur.close()
+    flash('Autoparte eliminada')
+    return redirect(url_for('sAutoparte'))
+
+def enviar_bienvenida(nombre, correo):
+    if not PartzoneApp.config.get('MAIL_USERNAME') or not PartzoneApp.config.get('MAIL_PASSWORD'):
+        return
+    msg = Message('¡Bienvenido a Partzone!', recipients=[correo])
+    msg.body = f"Hola {nombre}, gracias por registrarte en Partzone."
+    msg.html = f"""
+        <h2>¡Hola {nombre}!</h2>
+        <p>Gracias por registrarte en <b>Partzone</b>.</p>
+        <p>La pieza correcta, en la zona correcta.</p>
+    """
+    mail.send(msg)
+
+def solo_admin(f):
+    @wraps(f)
+    @login_required
+    def envoltura(*args, **kwargs):
+        if current_user.perfil != 'A':
+            abort(403)
+        return f(*args, **kwargs)
+    return envoltura
+
+def datos_reporte(titulo, sql, columnas, ruta_pdf):
+    cur = db.connection.cursor()
+    cur.execute(sql)
+    registros = cur.fetchall()
+    cur.close()
+    return {
+        'proyecto': 'Partzone',
+        'titulo': titulo,
+        'fecha': datetime.now().strftime('%d/%m/%Y %H:%M'),
+        'columnas': columnas,
+        'registros': registros,
+        'total': len(registros),
+        'ruta_pdf': ruta_pdf,
+    }
+
+def datos_usuarios():
+    return datos_reporte(
+        'Reporte de usuarios',
+        "SELECT id, nombre, correo, perfil FROM usuario ORDER BY nombre",
+        ['ID', 'Nombre', 'Correo', 'Perfil'],
+        'reporte_usuarios_pdf')
+
+def datos_autopartes():
+    return datos_reporte(
+        'Reporte de autopartes',
+        """SELECT a.id_autoparte, a.nombre, a.marca,
+                  COALESCE(t.nombre, 'Sin tipo'),
+                  a.precio, a.stock
+           FROM autoparte a
+           LEFT JOIN tipo_autoparte t ON t.id_tipo = a.id_tipo
+           ORDER BY a.id_autoparte""",
+        ['ID', 'Nombre', 'Marca', 'Tipo', 'Precio', 'Stock'],
+        'reporte_autopartes_pdf')
+
+def responder_pdf(datos, prefijo):
+    html = render_template('reporte.html', pdf=True, **datos)
+    nombre = f"{prefijo}_{datetime.now():%Y%m%d_%H%M}.pdf"
+    descargar = request.args.get('descargar')
+    return render_pdf(HTML(string=html), download_filename=nombre if descargar else None)
+
+@PartzoneApp.route('/reporte/usuarios')
+@solo_admin
+def reporte_usuarios():
+    return render_template('reporte.html', pdf=False, **datos_usuarios())
+
+@PartzoneApp.route('/reporte/usuarios/pdf')
+@solo_admin
+def reporte_usuarios_pdf():
+    return responder_pdf(datos_usuarios(), 'reporte_usuarios')
+
+@PartzoneApp.route('/reporte/autopartes')
+@solo_admin
+def reporte_autopartes():
+    return render_template('reporte.html', pdf=False, **datos_autopartes())
+
+@PartzoneApp.route('/reporte/autopartes/pdf')
+@solo_admin
+def reporte_autopartes_pdf():
+    return responder_pdf(datos_autopartes(), 'reporte_autopartes')
 
 if __name__ == '__main__':
-    PARTZONEApp.run(host='127.0.0.1', port=1408, debug=True)
+    PartzoneApp.run(debug=True, port=1408)

@@ -2,7 +2,6 @@
 {% block titulo %}PARTZONE{% endblock %}
 {% block contenido %}
 
-  <!-- ============ HERO ============ -->
   <section class="hero" id="inicio">
     <img class="hero__foto" src="https://images.unsplash.com/photo-1596986952526-3be237187071?q=80&w=1600&auto=format&fit=crop" alt="Auto en garaje de refacciones">
     <div class="envoltura hero__interior">
@@ -12,7 +11,7 @@
         <p class="hero__eslogan">"La pieza correcta, en la zona correcta."</p>
         <p class="hero__descripcion">Más de 12,000 refacciones catalogadas por marca, modelo y año. Piezas certificadas, garantía real y gente que sabe de autos, no un catálogo genérico.</p>
         <div class="hero__cta">
-          <a href="#catalogo" class="boton boton--acento">Ver catálogo</a>
+          <a href="{{ url_for('catalogo') }}" class="boton boton--acento">Ver catálogo</a>
           <button type="button" class="boton boton--claro" data-bs-toggle="modal" data-bs-target="#modalRegistro">Crear cuenta gratis</button>
         </div>
         <div class="hero__metricas">
@@ -24,7 +23,6 @@
     </div>
   </section>
 
-  <!-- ============ CATÁLOGO POR CATEGORÍAS ============ -->
   <section class="seccion seccion--blanca" id="catalogo">
     <div class="envoltura">
       <div class="seccion__cabecera revelar">
@@ -112,7 +110,6 @@
     </div>
   </section>
 
-  <!-- ============ CALIDAD GARANTIZADA ============ -->
   <section class="seccion seccion--clara" id="nosotros">
     <div class="envoltura">
       <div class="seccion__cabecera revelar">
@@ -147,29 +144,5 @@
       </div>
     </div>
   </section>
-
-  <!-- ============ ASIDE — banner de disponibilidad ============ -->
-  <section class="seccion seccion--blanca">
-    <div class="envoltura">
-      <aside class="aside-banner revelar">
-        <img class="aside-banner__foto" src="https://images.unsplash.com/photo-1537462715879-360eeb61a0ad?q=80&w=1400&auto=format&fit=crop" alt="Refacción de automóvil en primer plano">
-        <div class="aside-banner__contenido">
-          <span class="ojo">Alerta de disponibilidad</span>
-          <h2>¿No encontraste tu refacción? Te avisamos cuando llegue.</h2>
-          <p>Déjanos tu correo y la marca/modelo. Guardaremos la solicitud para que la tienda pueda localizar la pieza y contactarte.</p>
-        </div>
-        <form class="aside-banner__forma" action="{{ url_for('solicitar_aviso') }}" method="post">
-          <label class="visually-hidden" for="correo-alerta">Correo electrónico</label>
-          <input type="email" name="correo" id="correo-alerta" placeholder="tu@correo.com" required>
-          <label class="visually-hidden" for="marca-alerta">Marca del vehículo</label>
-          <input type="text" name="marca" id="marca-alerta" placeholder="Marca" maxlength="100" required>
-          <label class="visually-hidden" for="modelo-alerta">Modelo del vehículo</label>
-          <input type="text" name="modelo" id="modelo-alerta" placeholder="Modelo" maxlength="100" required>
-          <button type="submit" class="boton boton--acento">Enviar solicitud</button>
-        </form>
-      </aside>
-    </div>
-  </section>
-
 
 {% endblock %}

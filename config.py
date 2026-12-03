@@ -1,20 +1,20 @@
-import os
-
-
 class Config:
-    SECRET_KEY = os.environ.get(
-        'PARTZONE_SECRET_KEY', 'clave-local-partzone-cambiar-para-publicacion'
-    )
-    DEBUG = True
+    SECRET_KEY = 'K3y5xFramw0rk'
+    DEBUG      = True
 
 class DevelopmentConfig(Config):
-    MYSQL_HOST = os.environ.get('PARTZONE_DB_HOST', '127.0.0.1')
-    MYSQL_USER = os.environ.get('PARTZONE_DB_USER', 'root')
-    MYSQL_PASSWORD = os.environ.get('PARTZONE_DB_PASSWORD', '')
-    MYSQL_DB = os.environ.get('PARTZONE_DB_NAME', 'partzone')
-    MYSQL_PORT = int(os.environ.get('PARTZONE_DB_PORT', '3306'))
-    MYSQL_CHARSET = 'utf8mb4'
+    MYSQL_HOST     = 'localhost'
+    MYSQL_USER     = 'root'
+    MYSQL_PASSWORD = 'mysql'
+    MYSQL_DB       = 'partzone'
+    MAIL_SERVER    = 'smtp.gmail.com'
+    MAIL_PORT      = 587
+    MAIL_USE_TLS   = True
+    MAIL_DEBUG     = False
+    MAIL_USERNAME  = ''
+    MAIL_PASSWORD  = ''
+    MAIL_DEFAULT_SENDER = ('PartzoneApp', '')
 
-config ={
+config = {
     'development': DevelopmentConfig
 }
