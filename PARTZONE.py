@@ -308,3 +308,6 @@ def reporte_autopartes_pdf():
 
 if __name__ == '__main__':
     PartzoneApp.run(debug=True, port=1408)
+
+
+#---- profe paseme 😭😭😭
